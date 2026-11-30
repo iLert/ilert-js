@@ -29,7 +29,7 @@
 
 ---
 
-ilert-js sends events to ilert alert sources, pings legacy heartbeat alert sources, and reads and changes alerts, incidents and the current user. Every call returns a promise with the HTTP status, headers and parsed JSON body.
+ilert-js sends events to ilert alert sources, pings legacy heartbeat alert sources, reads and changes alerts and incidents, and reads the current user. Every call returns a promise with the HTTP status, headers and parsed JSON body.
 
 ## Requirements
 
@@ -51,7 +51,7 @@ Pass an options object to `new ILert(options)`. All options are optional.
 | `apiKey` | none | ilert API key. Sent as `Authorization: Bearer <apiKey>`; the `Bearer` prefix is added if the key does not start with it. |
 | `baseURL` | `https://api.ilert.com/api` | Base URL of the ilert API. |
 | `timeoutMs` | `25000` | Request timeout in milliseconds. |
-| `tenant`, `username`, `password` | none | Legacy Basic authentication (`username@tenant:password`), used only when `apiKey` is not set and `tenant` is. Prefer an API key. |
+| `tenant`, `username`, `password` | none | Legacy Basic authentication (`username@tenant:password`), used only when `apiKey` is not set and `tenant` is. The ilert API reference documents only API keys, so use `apiKey`. |
 
 ## Usage
 
@@ -64,12 +64,18 @@ const ilert = new ILert({ apiKey: process.env.ILERT_API_KEY });
 
 Every method returns a promise that resolves to `{ status, headers, data }`, where `data` is the parsed JSON response. For a non-2xx response, a timeout or a network error, the promise rejects with the [axios](https://www.npmjs.com/package/axios) error; for HTTP errors, `error.response.status` and `error.response.data` hold the API's answer.
 
+The client also emits a `response` event with the status and body of every HTTP response, including error responses:
+
+```js
+ilert.on("response", (status, data) => console.log("ilert answered", status));
+```
+
 ### Events
 
 Create, accept and resolve alerts through an API alert source. The first argument is the integration key of the alert source, not your API key.
 
 ```js
-const integrationKey = "il1api0460d849fcdc753d4f";
+const integrationKey = process.env.ILERT_INTEGRATION_KEY; // e.g. "il1api0460d849fcdc753d4f"
 
 // open an alert (or add to the open alert with the same incidentKey)
 const { data } = await ilert.event().create(
@@ -89,7 +95,7 @@ await ilert.event().create(integrationKey, ILert.EVENT_TYPES.RESOLVE, "Disk ok o
 });
 ```
 
-The optional object can also hold `images` (`[{ src, href, alt }]`), `links` (`[{ href, text }]`) and `customDetails` (any JSON value). It is merged into the event body as is, which is posted to `/api/v1/events`.
+The optional object can also hold `images` (`[{ src, href, alt }]`), `links` (`[{ href, text }]`) and `customDetails` (any JSON value). It is merged into the event body as is, which is posted to `/api/v1/events`. `incidentKey` is the name this endpoint uses for what the current API reference calls `alertKey`.
 
 ### Alerts
 
@@ -154,7 +160,7 @@ const { data } = await ilert.call("get", null, "/alerts", {
 Type definitions ship with the package (`index.d.ts`):
 
 ```ts
-import { ILert, ILertResponse } from "ilert";
+import { ILert, type ILertResponse } from "ilert";
 
 const ilert = new ILert({ apiKey: process.env.ILERT_API_KEY });
 const response: ILertResponse = await ilert.alert(45678).accept();
@@ -168,7 +174,7 @@ Releases follow [semantic versioning](https://semver.org). They are published to
 
 `npm install ilert` records a caret range (`^4.0.1`) in `package.json`, which takes minor and patch releases. Use `npm install --save-exact ilert@4.0.1` to pin one version.
 
-Version 4 uses ilert's versionless API paths (`/api/alerts`, `/api/incidents`, ...); see [CHANGELOG.md](CHANGELOG.md) for the changes from 3.x.
+Version 4 calls ilert's versionless API paths (`/api/alerts`, `/api/incidents`, ...), except for events, which it sends to `/api/v1/events`. See [CHANGELOG.md](CHANGELOG.md) for the changes from 3.x.
 
 ## Contributing
 

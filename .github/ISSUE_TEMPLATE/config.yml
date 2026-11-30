@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: "ilert Node.js client docs"
-    url: https://docs.ilert.com/developer-docs/client-libraries/javascript-node.js-client
-    about: "The client library page in the ilert developer docs."
+  - name: "ilert-js documentation"
+    url: https://github.com/iLert/ilert-js#readme
+    about: "Configuration, usage examples for every resource, and TypeScript usage."
   - name: ilert support
     url: https://docs.ilert.com/knowledge-base/contact
     about: Questions about your ilert account or the ilert platform.
