@@ -1,11 +1,20 @@
 {
   "name": "ilert",
-  "version": "4.0.0",
-  "description": "iLert api bindings",
+  "version": "4.0.1",
+  "description": "ilert API bindings for Node.js",
   "main": "index.js",
   "typings": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "lib/",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "README.md"
+  ],
   "scripts": {
-    "test": "mocha --timeout 15000"
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:types": "tsc -p test/types"
   },
   "repository": {
     "type": "git",
@@ -22,17 +31,16 @@
     "rest",
     "incidents"
   ],
-  "author": "Christian Fröhlingsdorf <chris@ilert.com>",
-  "license": "MIT",
+  "author": "ilert GmbH <support@ilert.com>",
+  "license": "(MIT OR Apache-2.0)",
   "bugs": {
     "url": "https://github.com/iLert/ilert-js/issues"
   },
   "homepage": "https://github.com/iLert/ilert-js#readme",
   "dependencies": {
-    "axios": "1.6.5",
-    "querystring": "0.2.1"
+    "axios": "^1.21.1"
   },
   "devDependencies": {
-    "mocha": "10.2.0"
+    "typescript": "7.0.2"
   }
 }
