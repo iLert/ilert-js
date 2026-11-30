@@ -49,6 +49,7 @@ describe("ilert API (live)", { skip }, () => {
         return eventually(`a ${state} alert with alert key ${alertKey}`, async () => {
             const list = await client.alert().get(state, 0, 100);
             assert.equal(list.status, 200);
+            assert.ok(list.data.every((a) => a.status === state), `the alert list contains alerts that are not ${state}`);
             return list.data.find((a) => a.alertKey === alertKey);
         });
     }
@@ -125,6 +126,7 @@ describe("ilert API (live)", { skip }, () => {
 
         const me = await client.user().current();
         assert.equal((await item.assign(me.data.id)).status, 200);
+        assert.equal((await item.get()).data.assignedTo.id, me.data.id);
 
         assert.equal((await item.accept()).status, 200);
         await waitForStatus(id, ILert.ALERT_STATES.ACCEPTED);
