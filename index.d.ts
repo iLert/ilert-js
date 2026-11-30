@@ -2,7 +2,7 @@ declare module "ilert" {
 
     export interface ILertConfig {
         /** Base URL of the ilert API. Default: "https://api.ilert.com/api". */
-        baseURL?: string;
+        baseURL?: string | null;
         /** Legacy Basic authentication (only used when apiKey is not set): tenant (account) name. */
         tenant?: string;
         /** Legacy Basic authentication: user name. */
@@ -26,55 +26,48 @@ declare module "ilert" {
     export type ILertPriorityType = "HIGH" | "LOW";
 
     /** @deprecated Not used by this library since 4.0.0. */
-    export enum ILertRegionType {
-        EU,
-        US
-    }
+    export type ILertRegionType = "EU" | "US";
 
     /** @deprecated Not used by this library since 4.0.0 (uptime monitors were removed). */
-    export enum ILertCheckType {
-        http,
-        tcp,
-        udp,
-        ping
-    }
+    export type ILertCheckType = "http" | "tcp" | "udp" | "ping";
 
-    export type ILertIncidentStates = "INVESTIGATING" | "IDENTIFIED" | "MONITORING" | "RESOLVED";
+    export type ILertIncidentStates = "DECLARED" | "INVESTIGATING" | "IDENTIFIED" | "MONITORING" | "RESOLVED";
 
     export type ILertAlertStates = "PENDING" | "ACCEPTED" | "RESOLVED";
 
     export interface ILertImage {
-        src?: string;
-        href?: string;
-        alt?: string;
+        src?: string | null;
+        href?: string | null;
+        alt?: string | null;
     }
 
     export interface ILertLink {
-        href?: string;
-        text?: string;
+        href?: string | null;
+        text?: string | null;
     }
 
     export interface ILertEventCreateOptions {
-        details?: string;
-        incidentKey?: string;
-        priority?: ILertPriorityType;
-        images?: ILertImage[];
-        links?: ILertLink[];
+        details?: string | null;
+        incidentKey?: string | null;
+        priority?: ILertPriorityType | null;
+        images?: ILertImage[] | null;
+        links?: ILertLink[] | null;
         customDetails?: any;
     }
 
-    export class Event {
-        constructor(ilert: ILert);
+    // The resource objects below are returned by the methods of ILert (event(), alert(id), ...).
+    // The package does not export them as classes.
+
+    export interface Event {
         /**
          * Sends an event to an alert source.
          * @param apiKey the integration key of the alert source (not the ilert API key)
          */
         create(apiKey: string, eventType: ILertEventType, summary: string,
-            optional?: ILertEventCreateOptions): Promise<ILertResponse>;
+            optional?: ILertEventCreateOptions | null): Promise<ILertResponse>;
     }
 
-    export class User {
-        constructor(ilert: ILert);
+    export interface User {
         current(): Promise<ILertResponse>;
     }
 
@@ -85,26 +78,22 @@ declare module "ilert" {
         url?: string;
     }
 
-    export class Incident {
-        constructor(ilert: ILert);
+    export interface Incident {
         get(): Promise<ILertResponse>;
     }
 
-    export class IncidentItem {
-        constructor(ilert: ILert, id: number | string);
+    export interface IncidentItem {
         get(): Promise<ILertResponse>;
         update(incident: any): Promise<ILertResponse>;
         delete(): Promise<ILertResponse>;
     }
 
-    export class Alert {
-        constructor(ilert: ILert);
-        get(state?: ILertAlertStates, offset?: number, limit?: number): Promise<ILertResponse>;
+    export interface Alert {
+        get(state?: ILertAlertStates | null, offset?: number | null, limit?: number | null): Promise<ILertResponse>;
         count(): Promise<ILertResponse>;
     }
 
-    export class AlertItem {
-        constructor(ilert: ILert, id: number | string);
+    export interface AlertItem {
         get(): Promise<ILertResponse>;
         notifications(): Promise<ILertResponse>;
         logEntries(): Promise<ILertResponse>;
@@ -113,12 +102,10 @@ declare module "ilert" {
         resolve(): Promise<ILertResponse>;
     }
 
-    export class Heartbeat {
-        constructor(ilert: ILert);
+    export interface Heartbeat {
     }
 
-    export class HeartbeatItem {
-        constructor(ilert: ILert, id: number | string);
+    export interface HeartbeatItem {
         ping(): Promise<ILertResponse>;
     }
 
@@ -151,9 +138,16 @@ declare module "ilert" {
         user(): User;
         alert(id?: null): Alert;
         alert(id: number | string): AlertItem;
+        alert(id?: number | string | null): Alert | AlertItem;
         incident(id?: null): Incident;
         incident(id: number | string): IncidentItem;
+        incident(id?: number | string | null): Incident | IncidentItem;
         heartbeat(id?: null): Heartbeat;
         heartbeat(id: number | string): HeartbeatItem;
+        heartbeat(id?: number | string | null): Heartbeat | HeartbeatItem;
+        /** "response" is emitted for every HTTP response, including error responses, with its status and body. */
+        on(event: "response", listener: (status: number, data: any) => void): this;
+        once(event: "response", listener: (status: number, data: any) => void): this;
+        off(event: "response", listener: (status: number, data: any) => void): this;
     }
 }

@@ -8,6 +8,7 @@
   },
   "files": [
     "../../index.d.ts",
-    "usage.ts"
+    "usage.ts",
+    "compat.ts"
   ]
 }
