@@ -8,6 +8,7 @@
     "index.js",
     "index.d.ts",
     "lib/",
+    "CHANGELOG.md",
     "LICENSE-APACHE",
     "LICENSE-MIT",
     "README.md"
