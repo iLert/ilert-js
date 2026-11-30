@@ -1,8 +1,35 @@
-# ilert-js
+<p align="center">
+  <a href="https://www.ilert.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iLert/ilert-js/HEAD/.github/assets/ilert-logo-dark-mode.svg">
+      <img alt="ilert" src="https://raw.githubusercontent.com/iLert/ilert-js/HEAD/.github/assets/ilert-logo.svg" width="160">
+    </picture>
+  </a>
+</p>
 
-[![CI](https://github.com/iLert/ilert-js/actions/workflows/ci.yml/badge.svg)](https://github.com/iLert/ilert-js/actions/workflows/ci.yml)
+<h1 align="center">ilert Node.js client</h1>
 
-The official Node.js client for the [ilert](https://www.ilert.com) REST API. It sends events to alert sources, pings legacy heartbeat alert sources, and reads and changes alerts, incidents and the current user. Every call returns a promise with the HTTP status, headers and parsed JSON body.
+<p align="center">
+  The official Node.js client for the ilert REST API.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/ilert"><img alt="npm" src="https://img.shields.io/npm/v/ilert"></a>
+  <a href="https://github.com/iLert/ilert-js/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/iLert/ilert-js/actions/workflows/ci.yml/badge.svg?branch=master"></a>
+  <a href="#typescript"><img alt="TypeScript types included" src="https://img.shields.io/badge/types-included-blue"></a>
+  <a href="#license"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue"></a>
+</p>
+
+<p align="center">
+  <a href="#usage">Usage</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="https://docs.ilert.com/developer-docs/rest-api/api-reference">ilert API reference</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+---
+
+ilert-js sends events to ilert alert sources, pings legacy heartbeat alert sources, and reads and changes alerts, incidents and the current user. Every call returns a promise with the HTTP status, headers and parsed JSON body.
 
 ## Requirements
 
@@ -21,7 +48,7 @@ Pass an options object to `new ILert(options)`. All options are optional.
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `apiKey` | none | ilert API key. Sent as `Authorization: Bearer <apiKey>`; the `Bearer ` prefix is added if the key does not start with it. |
+| `apiKey` | none | ilert API key. Sent as `Authorization: Bearer <apiKey>`; the `Bearer` prefix is added if the key does not start with it. |
 | `baseURL` | `https://api.ilert.com/api` | Base URL of the ilert API. |
 | `timeoutMs` | `25000` | Request timeout in milliseconds. |
 | `tenant`, `username`, `password` | none | Legacy Basic authentication (`username@tenant:password`), used only when `apiKey` is not set and `tenant` is. Prefer an API key. |
@@ -35,7 +62,7 @@ const { ILert } = require("ilert");
 const ilert = new ILert({ apiKey: process.env.ILERT_API_KEY });
 ```
 
-Every method returns a promise that resolves to `{ status, headers, data }`, where `data` is the parsed JSON response. For a non-2xx response, a timeout or a network error, the promise rejects with the [axios](https://axios-http.com) error; for HTTP errors, `error.response.status` and `error.response.data` hold the API's answer.
+Every method returns a promise that resolves to `{ status, headers, data }`, where `data` is the parsed JSON response. For a non-2xx response, a timeout or a network error, the promise rejects with the [axios](https://www.npmjs.com/package/axios) error; for HTTP errors, `error.response.status` and `error.response.data` hold the API's answer.
 
 ### Events
 
@@ -143,32 +170,16 @@ Releases follow [semantic versioning](https://semver.org). They are published to
 
 Version 4 uses ilert's versionless API paths (`/api/alerts`, `/api/incidents`, ...); see [CHANGELOG.md](CHANGELOG.md) for the changes from 3.x.
 
-## Development
+## Contributing
 
-```sh
-npm ci
-npm test            # offline tests against a local HTTP server
-npm run test:types  # type-checks index.d.ts
-```
-
-The live tests in `test/live.test.js` call the real ilert API and create, accept and resolve alerts, so run them against a test account only. They are skipped unless `ILERT_LIVE_TEST=1` is set:
-
-```sh
-ILERT_LIVE_TEST=1 \
-ILERT_API_KEY=... \
-ILERT_INTEGRATION_KEY=... \
-ILERT_HEARTBEAT_KEY=... \
-node --test test/live.test.js
-```
-
-`ILERT_INTEGRATION_KEY` is the key of an API alert source in that account that uses **Default grouping** (one alert per alert key); with time-based grouping the test events are merged into one alert. `ILERT_HEARTBEAT_KEY` is the key of a legacy heartbeat alert source and is optional (its test is skipped without it), and `ILERT_BASE_URL` overrides the API base URL.
+Bug reports, feature requests and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the tests, and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Support
 
-- Bugs and feature requests: [GitHub issues](https://github.com/iLert/ilert-js/issues).
-- ilert customers: [support@ilert.com](mailto:support@ilert.com), see [Contact](https://docs.ilert.com/knowledge-base/contact).
-- Security issues: see [SECURITY.md](SECURITY.md).
+- **Bugs and feature requests**: [GitHub issues](https://github.com/iLert/ilert-js/issues/new/choose).
+- **ilert customers**: [support@ilert.com](mailto:support@ilert.com), see [contact options](https://docs.ilert.com/knowledge-base/contact).
+- **Security vulnerabilities**: please report them privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your option.
+Licensed under either of the [Apache License, Version 2.0](LICENSE-APACHE) or the [MIT License](LICENSE-MIT), at your option.

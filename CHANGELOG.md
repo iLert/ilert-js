@@ -14,7 +14,7 @@
 ## 2024-01-08, Version 4.0.0
 
 * **BREAKING** adjusted API to versionless /api/x api calls
-* **BREAKING** transition incident to alert to make room for the new "incident" object see https://docs.ilert.com/rest-api/api-version-history#dropping-url-versions-globally for more information (basically old incident is now alert and new incident is now incident)
+* **BREAKING** transition incident to alert to make room for the new "incident" object see [Dropping URL versions globally](https://docs.ilert.com/developer-docs/api-version-history#dropping-url-versions-globally) for more information (basically old incident is now alert and new incident is now incident)
 * **BREAKING** removed uptime monitor resource
 * updated dependencies
 * auto adding bearer prefix
