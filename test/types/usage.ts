@@ -1,7 +1,6 @@
-// Compiled with `npm run test:types` (tsc --noEmit) to check index.d.ts against the documented usage.
 import { ILert, ILertConfig, ILertResponse, ILertEventType, ILertAlertStates } from "ilert";
 
-// Such as process.env.ILERT_API_KEY. Optional values accept undefined also with exactOptionalPropertyTypes.
+// Like process.env values: optional fields must accept undefined under exactOptionalPropertyTypes.
 declare const maybeString: string | undefined;
 
 async function usage(): Promise<void> {

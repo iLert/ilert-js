@@ -1,17 +1,15 @@
 declare module "ilert" {
 
     export interface ILertConfig {
-        /** Base URL of the ilert API. Default: "https://api.ilert.com/api". */
+        /** Default: "https://api.ilert.com/api". */
         baseURL?: string | null | undefined;
-        /** Legacy Basic authentication (only used when apiKey is not set): tenant (account) name. */
+        /** Account name for legacy Basic authentication, which is used only when apiKey is not set. */
         tenant?: string | undefined;
-        /** Legacy Basic authentication: user name. */
         username?: string | undefined;
-        /** Legacy Basic authentication: password. */
         password?: string | undefined;
-        /** ilert API key, sent as "Authorization: Bearer <apiKey>". The "Bearer " prefix is added if missing. */
+        /** Sent as "Authorization: Bearer <apiKey>"; the "Bearer " prefix is added if missing. */
         apiKey?: string | undefined;
-        /** Request timeout in milliseconds. Default: 25000. */
+        /** Default: 25000. */
         timeoutMs?: number | undefined;
     }
 
@@ -55,14 +53,10 @@ declare module "ilert" {
         customDetails?: any;
     }
 
-    // The resource objects below are returned by the methods of ILert (event(), alert(id), ...).
-    // The package does not export them as classes.
+    // Interfaces, not classes: the package does not export these as values.
 
     export interface Event {
-        /**
-         * Sends an event to an alert source.
-         * @param apiKey the integration key of the alert source (not the ilert API key)
-         */
+        /** @param apiKey the integration key of the alert source, not the ilert API key */
         create(apiKey: string, eventType: ILertEventType, summary: string,
             optional?: ILertEventCreateOptions | null): Promise<ILertResponse>;
     }
@@ -128,10 +122,8 @@ declare module "ilert" {
         };
         constructor(config?: ILertConfig);
         /**
-         * Sends a request to the ilert API.
-         * @param body request body, sent as JSON; null for none
+         * @param body sent as JSON; null for none
          * @param url path relative to baseURL, e.g. "/alerts"
-         * @param query query parameters, appended to the URL
          */
         call(method: string, body: any, url: string, query?: any): Promise<ILertResponse>;
         event(): Event;
@@ -145,7 +137,7 @@ declare module "ilert" {
         heartbeat(id?: null): Heartbeat;
         heartbeat(id: number | string): HeartbeatItem;
         heartbeat(id?: number | string | null): Heartbeat | HeartbeatItem;
-        /** "response" is emitted for every HTTP response, including error responses, with its status and body. */
+        /** "response" is emitted for every HTTP response, including error responses. */
         on(event: "response", listener: (status: number, data: any) => void): this;
         once(event: "response", listener: (status: number, data: any) => void): this;
         off(event: "response", listener: (status: number, data: any) => void): this;

@@ -1,8 +1,5 @@
 "use strict";
 
-// Offline tests: the client talks to a local HTTP server that records each request,
-// so these run without network access or credentials.
-
 const { describe, it, before, after, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");

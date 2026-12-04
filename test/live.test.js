@@ -1,17 +1,6 @@
 "use strict";
 
-// Live tests against the real ilert API. They change data in the account they run against:
-// they create, accept and resolve alerts through an API alert source. Use a test account.
-//
-// Skipped unless ILERT_LIVE_TEST=1. Then they need:
-//   ILERT_API_KEY          ilert API key of a user in the test account
-//   ILERT_INTEGRATION_KEY  integration key of an API alert source in that account that uses default grouping
-//                          (one alert per alert key); other grouping modes merge the test events into one alert
-//   ILERT_HEARTBEAT_KEY    (optional) integration key of a legacy heartbeat alert source (il1hbt...); its test is
-//                          skipped without it. Heartbeat monitors are pinged at beat.ilert.com, which this library does not call.
-//   ILERT_BASE_URL         (optional) API base URL, default https://api.ilert.com/api
-//
-// Events are queued (202 Accepted) and processed asynchronously, so the tests poll for the resulting alert state.
+// Creates, accepts and resolves real alerts: run against a test account only (setup in CONTRIBUTING.md).
 
 const { describe, it, before } = require("node:test");
 const assert = require("node:assert/strict");
@@ -31,7 +20,7 @@ describe("ilert API (live)", { skip }, () => {
     let client;
     let integrationKey;
 
-    // Polls until fn() returns a truthy value and returns it.
+    // Events are processed asynchronously, so the tests poll for the resulting alert state.
     async function eventually(what, fn) {
         for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
             if (attempt > 0) {
@@ -90,7 +79,7 @@ describe("ilert API (live)", { skip }, () => {
                 priority: "LOW",
                 details: "created by the ilert-js live tests",
             });
-            assert.equal(response.status, 202); // queued
+            assert.equal(response.status, 202);
         };
 
         await send(ILert.EVENT_TYPES.ALERT);

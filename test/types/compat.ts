@@ -1,6 +1,5 @@
-// Code written against the 4.0.0 type definitions that also works at runtime. 4.0.0 typed several
-// optional values as `T | null` and alert(id?: string), incident(id?: number), heartbeat(id?: string);
-// later definitions must keep accepting it.
+// Code written for the 4.0.0 definitions (nullable values, alert(id?: string), incident(id?: number), ...)
+// that works at runtime: later definitions must keep accepting it.
 import { ILert, ILertCheckParams, ILertConfig, ILertEventCreateOptions, ILertImage, ILertLink, ILertResponse,
     Alert, AlertItem, Incident, IncidentItem, Heartbeat, HeartbeatItem } from "ilert";
 
