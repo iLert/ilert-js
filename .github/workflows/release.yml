@@ -20,6 +20,7 @@ jobs:
       contents: read # read package.json and compare the tagged commit with the default branch
     outputs:
       prerelease: ${{ steps.check.outputs.prerelease }}
+      latest: ${{ steps.check.outputs.latest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,6 +50,15 @@ jobs:
             *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
           esac
+          # npm's "latest" dist-tag and GitHub's latest release stay on the highest release, so a fix
+          # for an older line does not take them.
+          newest="$(gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          if [ "$newest" = "$TAG" ]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+          fi
 
   ci:
     name: CI
@@ -80,13 +90,18 @@ jobs:
       - name: Publish
         env:
           PRERELEASE: ${{ needs.check.outputs.prerelease }}
+          LATEST: ${{ needs.check.outputs.latest }}
         run: |
           npm --version
+          version="$(jq -r .version package.json)"
           if [ "$PRERELEASE" = "true" ]; then
             # npm requires a dist-tag other than "latest" for prerelease versions
             npm publish --tag next
-          else
+          elif [ "$LATEST" = "true" ]; then
             npm publish
+          else
+            # A fix for an older line, for example 4.0.2 after 4.1.0
+            npm publish --tag "latest-${version%.*}"
           fi
 
   github-release:
@@ -103,9 +118,10 @@ jobs:
           REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
           PRERELEASE: ${{ needs.check.outputs.prerelease }}
+          LATEST: ${{ needs.check.outputs.latest }}
         run: |
           if [ "$PRERELEASE" = "true" ]; then
             gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes --title "$TAG" --prerelease
           else
-            gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes --title "$TAG"
+            gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes --title "$TAG" --latest="$LATEST"
           fi

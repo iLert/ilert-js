@@ -65,9 +65,9 @@ A maintainer reviews every pull request. CI must pass before it is merged.
 
 ## Releases
 
-Maintainers set the new version in `package.json`, add the `CHANGELOG.md` entry, merge to `master` and push the tag `v<version>`, for example `v4.0.1`, on the merged commit. Releases up to 4.0.0 were tagged without the `v`.
+Maintainers set the new version in `package.json`, add the `CHANGELOG.md` entry with the release date, merge to `master` and push the tag `v<version>`, for example `v4.0.1`, on the merged commit. Of the earlier releases, only 4.0.0 has a tag, without the `v`.
 
-The release workflow checks that the tag matches `package.json` and is on `master`, runs CI, publishes the package to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers/) (with provenance) and creates the GitHub release. A prerelease version, such as `4.1.0-rc.1`, is published under the npm dist-tag `next` and marked as a prerelease on GitHub.
+The release workflow checks that the tag matches `package.json` and is on `master`, runs CI, publishes the package to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers/) (with provenance) and creates the GitHub release. A prerelease version, such as `4.1.0-rc.1`, is published under the npm dist-tag `next` and marked as a prerelease on GitHub. A release below the highest one, such as `4.0.2` after `4.1.0`, is published under the dist-tag `latest-4.0` and not marked as the latest GitHub release, so `latest` stays on the highest version.
 
 ## License
 
