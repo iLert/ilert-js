@@ -53,6 +53,8 @@ Pass an options object to `new ILert(options)`. All options are optional.
 | `timeoutMs` | `25000` | Request timeout in milliseconds. |
 | `tenant`, `username`, `password` | none | Legacy Basic authentication (`username@tenant:password`), used only when `apiKey` is not set and `tenant` is. The ilert API reference documents only API keys, so use `apiKey`. |
 
+Behind a proxy, set `HTTPS_PROXY` (or `ALL_PROXY`) and, for hosts to reach directly, `NO_PROXY`. Requests are tunneled through the proxy with CONNECT.
+
 ## Usage
 
 ```js
