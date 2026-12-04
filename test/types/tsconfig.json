@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "strict": true,
+    "exactOptionalPropertyTypes": true,
     "noEmit": true,
     "target": "es2022",
     "module": "nodenext",

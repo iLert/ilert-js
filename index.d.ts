@@ -2,17 +2,17 @@ declare module "ilert" {
 
     export interface ILertConfig {
         /** Base URL of the ilert API. Default: "https://api.ilert.com/api". */
-        baseURL?: string | null;
+        baseURL?: string | null | undefined;
         /** Legacy Basic authentication (only used when apiKey is not set): tenant (account) name. */
-        tenant?: string;
+        tenant?: string | undefined;
         /** Legacy Basic authentication: user name. */
-        username?: string;
+        username?: string | undefined;
         /** Legacy Basic authentication: password. */
-        password?: string;
+        password?: string | undefined;
         /** ilert API key, sent as "Authorization: Bearer <apiKey>". The "Bearer " prefix is added if missing. */
-        apiKey?: string;
+        apiKey?: string | undefined;
         /** Request timeout in milliseconds. Default: 25000. */
-        timeoutMs?: number;
+        timeoutMs?: number | undefined;
     }
 
     export interface ILertResponse {
@@ -36,22 +36,22 @@ declare module "ilert" {
     export type ILertAlertStates = "PENDING" | "ACCEPTED" | "RESOLVED";
 
     export interface ILertImage {
-        src?: string | null;
-        href?: string | null;
-        alt?: string | null;
+        src?: string | null | undefined;
+        href?: string | null | undefined;
+        alt?: string | null | undefined;
     }
 
     export interface ILertLink {
-        href?: string | null;
-        text?: string | null;
+        href?: string | null | undefined;
+        text?: string | null | undefined;
     }
 
     export interface ILertEventCreateOptions {
-        details?: string | null;
-        incidentKey?: string | null;
-        priority?: ILertPriorityType | null;
-        images?: ILertImage[] | null;
-        links?: ILertLink[] | null;
+        details?: string | null | undefined;
+        incidentKey?: string | null | undefined;
+        priority?: ILertPriorityType | null | undefined;
+        images?: ILertImage[] | null | undefined;
+        links?: ILertLink[] | null | undefined;
         customDetails?: any;
     }
 
@@ -73,9 +73,9 @@ declare module "ilert" {
 
     /** @deprecated Not used by this library since 4.0.0 (uptime monitors were removed). */
     export interface ILertCheckParams {
-        host?: string;
-        port?: number;
-        url?: string;
+        host?: string | undefined;
+        port?: number | undefined;
+        url?: string | undefined;
     }
 
     export interface Incident {

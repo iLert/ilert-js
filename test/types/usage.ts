@@ -1,11 +1,16 @@
 // Compiled with `npm run test:types` (tsc --noEmit) to check index.d.ts against the documented usage.
 import { ILert, ILertConfig, ILertResponse, ILertEventType, ILertAlertStates } from "ilert";
 
+// Such as process.env.ILERT_API_KEY. Optional values accept undefined also with exactOptionalPropertyTypes.
+declare const maybeString: string | undefined;
+
 async function usage(): Promise<void> {
     const config: ILertConfig = { apiKey: "il1api123", baseURL: "https://api.ilert.com/api", timeoutMs: 10000 };
     const ilert = new ILert(config);
     new ILert();
     new ILert({ tenant: "acme", username: "ops", password: "s3cret" });
+    new ILert({ apiKey: maybeString, baseURL: maybeString, timeoutMs: undefined });
+    await ilert.event().create("key", "ALERT", "summary", { details: maybeString, incidentKey: maybeString, priority: undefined });
 
     const { data, status }: ILertResponse = await ilert.event().create(
         "il1api0460d849fcdc753d4f",
