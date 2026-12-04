@@ -11,9 +11,15 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash # with -o pipefail, so a failing command in a pipeline fails the step
+
 jobs:
   check:
     name: Check the tag
+    # Deleting a tag also sends a push event; nothing is released for it.
+    if: ${{ !github.event.deleted }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -51,9 +57,9 @@ jobs:
             *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
           esac
           # npm's "latest" dist-tag and GitHub's latest release stay on the highest release, so a fix
-          # for an older line does not take them.
+          # for an older line does not take them. Before the first vX.Y.Z tag, a prerelease finds none.
           newest="$(gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")' \
-            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+            | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)"
           if [ "$newest" = "$TAG" ]; then
             echo "latest=true" >> "$GITHUB_OUTPUT"
           else
@@ -120,6 +126,10 @@ jobs:
           PRERELEASE: ${{ needs.check.outputs.prerelease }}
           LATEST: ${{ needs.check.outputs.latest }}
         run: |
+          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+            echo "Release $TAG exists already, leaving it unchanged."
+            exit 0
+          fi
           if [ "$PRERELEASE" = "true" ]; then
             gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes --title "$TAG" --prerelease
           else
