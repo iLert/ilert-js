@@ -49,8 +49,9 @@ node --test test/live.test.js
 
 | Path | Contents |
 | --- | --- |
-| `lib/ILert.js` | The client: configuration, authentication, requests |
-| `lib/*.js` | One module per resource (events, alerts, incidents, heartbeats, users) |
+| `lib/ILert.js` | The client: configuration and requests |
+| `lib/apiHelper.js` | The values of the `Authorization` and `x-ilert-client` headers |
+| `lib/*.js` | The resources: events and users, and for alerts, incidents and heartbeats a module for the list and one for a single item (`*Item.js`) |
 | `index.d.ts` | TypeScript definitions |
 | `test/` | Offline tests, live tests and the TypeScript usage check |
 
@@ -61,7 +62,7 @@ node --test test/live.test.js
 3. Write commit subjects in the imperative mood with a [Conventional Commits](https://www.conventionalcommits.org) type, for example `fix: reject network errors with the axios error`.
 4. Make sure `npm test` and `npm run test:types` pass, then open the pull request and fill in the template.
 
-A maintainer reviews every pull request. CI must pass before it is merged.
+A maintainer reviews every pull request and merges it only after CI has passed.
 
 ## Releases
 

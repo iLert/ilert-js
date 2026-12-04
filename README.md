@@ -50,7 +50,7 @@ Pass an options object to `new ILert(options)`. All options are optional.
 | --- | --- | --- |
 | `apiKey` | none | ilert API key. Sent as `Authorization: Bearer <apiKey>`; the `Bearer` prefix is added if the key does not start with it. |
 | `baseURL` | `https://api.ilert.com/api` | Base URL of the ilert API. |
-| `timeoutMs` | `25000` | Request timeout in milliseconds. |
+| `timeoutMs` | `25000` | Request timeout in milliseconds. `0` also means 25000. |
 | `tenant`, `username`, `password` | none | Legacy Basic authentication (`username@tenant:password`), used only when `apiKey` is not set and `tenant` is. The ilert API reference documents only API keys, so use `apiKey`. |
 
 Behind a proxy, set `HTTPS_PROXY` (or `ALL_PROXY`) and, for hosts to reach directly, `NO_PROXY`. Requests are tunneled through the proxy with CONNECT.
@@ -97,15 +97,15 @@ await ilert.event().create(integrationKey, ILert.EVENT_TYPES.RESOLVE, "Disk ok o
 });
 ```
 
-The optional object can also hold `images` (`[{ src, href, alt }]`), `links` (`[{ href, text }]`) and `customDetails` (any JSON value). It is merged into the event body as is, which is posted to `/api/v1/events`. `incidentKey` is the name this endpoint uses for what the current API reference calls `alertKey`.
+The optional object can also hold `images` (`[{ src, href, alt }]`), `links` (`[{ href, text }]`) and `customDetails` (a JSON object). It is merged into the event body as is, which is posted to `/api/v1/events`. `incidentKey` is the name this endpoint uses for what the current API reference calls `alertKey`.
 
 ### Alerts
 
 ```js
 // list alerts: state ("PENDING", "ACCEPTED" or "RESOLVED"), offset, limit
-// (defaults: "PENDING", 0, 50)
+// (defaults when omitted: "PENDING", 0, 50)
 const { data: alerts } = await ilert.alert().get(ILert.ALERT_STATES.PENDING, 0, 25);
-const { data: count } = await ilert.alert().count();
+const { data: { count } } = await ilert.alert().count();
 
 const alert = ilert.alert(45678); // alert ID
 await alert.get();
@@ -119,6 +119,7 @@ await alert.resolve();
 ### Incidents
 
 ```js
+// the first page only (the API's default is 10 incidents); for paging and filters, use call()
 const { data: incidents } = await ilert.incident().get();
 
 const { data: incident } = await ilert.incident(12345).get(); // incident ID
@@ -127,7 +128,7 @@ await ilert.incident(12345).update({ ...incident, summary: "Database replication
 
 ### Heartbeats
 
-`ping()` pings a legacy heartbeat alert source (an alert source of type Heartbeat, key `il1hbt...`) at `/api/heartbeats/<key>`. It needs no API key.
+`ping()` pings a legacy heartbeat alert source (an alert source of type Heartbeat, key `il1hbt...`) at `/api/heartbeats/<key>`. It needs no API key, and as it sends a HEAD request, `data` is empty.
 
 ```js
 // the integration key of the legacy heartbeat alert source
@@ -172,7 +173,7 @@ const response: ILertResponse = await ilert.alert(45678).accept();
 
 ## Versioning
 
-Releases follow [semantic versioning](https://semver.org). They are published to [npm](https://www.npmjs.com/package/ilert) from a `vX.Y.Z` tag by the release workflow in this repository, after the tests pass, and are listed under [GitHub releases](https://github.com/iLert/ilert-js/releases). From 4.0.1 on, npm packages carry a provenance attestation that links them to the workflow run.
+Releases follow [semantic versioning](https://semver.org). A patch release that fixes a security issue or the type definitions can still need a change in your code; [CHANGELOG.md](CHANGELOG.md) says what to change. Releases are published to [npm](https://www.npmjs.com/package/ilert) from a `vX.Y.Z` tag by the release workflow in this repository, after the tests pass, and are listed under [GitHub releases](https://github.com/iLert/ilert-js/releases). From 4.0.1 on, npm packages carry a provenance attestation that links them to the workflow run.
 
 `npm install ilert` records a caret range (`^4.0.1`) in `package.json`, which takes minor and patch releases. Use `npm install --save-exact ilert@4.0.1` to pin one version.
 
