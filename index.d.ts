@@ -73,9 +73,9 @@ declare module "ilert" {
 
     /** @deprecated Not used by this library since 4.0.0 (uptime monitors were removed). */
     export interface ILertCheckParams {
-        host?: string | undefined;
-        port?: number | undefined;
-        url?: string | undefined;
+        host?: string | null | undefined;
+        port?: number | null | undefined;
+        url?: string | null | undefined;
     }
 
     export interface Incident {

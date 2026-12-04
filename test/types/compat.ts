@@ -1,7 +1,7 @@
 // Code written against the 4.0.0 type definitions that also works at runtime. 4.0.0 typed several
 // optional values as `T | null` and alert(id?: string), incident(id?: number), heartbeat(id?: string);
 // later definitions must keep accepting it.
-import { ILert, ILertConfig, ILertEventCreateOptions, ILertImage, ILertLink, ILertResponse,
+import { ILert, ILertCheckParams, ILertConfig, ILertEventCreateOptions, ILertImage, ILertLink, ILertResponse,
     Alert, AlertItem, Incident, IncidentItem, Heartbeat, HeartbeatItem } from "ilert";
 
 declare const maybeId: string | undefined;
@@ -32,6 +32,9 @@ async function compat(): Promise<void> {
 
     const response: ILertResponse = await ilert.call("get", null, "/alerts", null);
     void response;
+
+    const check: ILertCheckParams = { host: null, port: null, url: null };
+    void check;
 
     ilert.on("response", (status, data) => console.log(status, data));
 }
