@@ -33,7 +33,7 @@
     "rest",
     "api"
   ],
-  "author": "ilert GmbH <support@ilert.com>",
+  "author": "ilert maintainers <support@ilert.com>",
   "license": "(MIT OR Apache-2.0)",
   "bugs": {
     "url": "https://github.com/iLert/ilert-js/issues"
