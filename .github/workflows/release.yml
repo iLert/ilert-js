@@ -1,57 +1,67 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, as in package.json (for example 4.0.1)
+        required: true
+        type: string
 
 permissions: {}
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  group: release
+  queue: max
 
 defaults:
   run:
-    shell: bash # with -o pipefail, so a failing command in a pipeline fails the step
+    shell: bash
 
 jobs:
   check:
-    name: Check the tag
-    # Deleting a tag also sends a push event; nothing is released for it.
-    if: ${{ !github.event.deleted }}
+    name: Check the version
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read # read package.json and compare the tagged commit with the default branch
+      contents: read
     outputs:
       prerelease: ${{ steps.check.outputs.prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check that the tag matches package.json and is on the default branch
+      - name: Check the branch, package.json and the tag
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          VERSION: ${{ inputs.version }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          version="$(jq -r .version package.json)"
-          if [ "$TAG" != "v$version" ]; then
-            echo "::error::Tag $TAG does not match the version in package.json ($version)."
+          if [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+            echo "::error::Releases are made from $DEFAULT_BRANCH, not from $GITHUB_REF_NAME."
             exit 1
           fi
-          status="$(gh api "repos/$REPO/compare/$DEFAULT_BRANCH...$GITHUB_SHA" --jq .status)"
-          case "$status" in
-            identical|behind) ;;
-            *)
-              echo "::error::$TAG ($GITHUB_SHA) is not on $DEFAULT_BRANCH."
-              exit 1
-              ;;
-          esac
-          case "$version" in
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::$VERSION is not a version (MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-PRERELEASE, without a v)."
+            exit 1
+          fi
+          manifest="$(jq -r .version package.json)"
+          if [ "$VERSION" != "$manifest" ]; then
+            echo "::error::package.json has version $manifest, not $VERSION."
+            exit 1
+          fi
+          if output="$(gh api "repos/$REPO/git/ref/tags/v$VERSION" 2>&1)"; then
+            echo "::error::Tag v$VERSION exists already."
+            exit 1
+          fi
+          if ! grep -q 'HTTP 404' <<< "$output"; then
+            echo "$output"
+            echo "::error::Could not check whether tag v$VERSION exists."
+            exit 1
+          fi
+          case "$VERSION" in
             *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
           esac
@@ -59,8 +69,6 @@ jobs:
   ci:
     name: CI
     needs: check
-    # Same commit as this workflow (GitHub resolves local reusable workflows at the caller's commit).
-    # Not "$/...": actionlint 1.7.12 does not accept that syntax yet.
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
     permissions:
       contents: read
@@ -71,83 +79,64 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: release
-    # Releases publish one at a time, and each picks its dist-tag inside this job,
-    # so a release that finishes after a higher one cannot move "latest" back.
-    # queue: max lets every waiting release run in turn; without it, GitHub
-    # cancels a waiting one when the next arrives. actionlint 1.7.12 does not
-    # know the key yet.
-    concurrency:
-      group: release-publish
-      queue: max
     permissions:
-      contents: read # checkout, list tags
-      id-token: write # npm trusted publishing (OIDC); npm adds provenance automatically
+      contents: read
+      id-token: write # npm trusted publishing, with provenance
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26 # bundled npm 11.x meets the trusted publishing minimum (11.5.1)
+          node-version: 26
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          VERSION: ${{ inputs.version }}
           PRERELEASE: ${{ needs.check.outputs.prerelease }}
         run: |
-          npm --version
-          version="$(jq -r .version package.json)"
-          # npm's "latest" dist-tag stays on the highest release, so a fix for an older line does
-          # not take it. Before the first vX.Y.Z tag, a prerelease finds none.
-          newest="$(gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")' \
+          # npm's "latest" stays on the highest version, so a fix for an older line does not take it.
+          newest="$( { gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")'; echo "v$VERSION"; } \
             | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)"
-          echo "Tag $TAG: prerelease=$PRERELEASE, newest release=$newest"
+          echo "Version $VERSION: prerelease=$PRERELEASE, highest version=$newest"
           if [ "$PRERELEASE" = "true" ]; then
-            # npm requires a dist-tag other than "latest" for prerelease versions
             npm publish --tag next
-          elif [ "$newest" = "$TAG" ]; then
+          elif [ "$newest" = "v$VERSION" ]; then
             npm publish
           else
-            # A fix for an older line, for example 4.0.2 after 4.1.0
-            npm publish --tag "latest-${version%.*}"
+            npm publish --tag "latest-${VERSION%.*}"
           fi
 
   github-release:
-    name: Create GitHub release
+    name: Tag and create the GitHub release
     needs: [check, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # As for npm: one release at a time, deciding on latest right before the GitHub
-    # release is created, also when the job is re-run later.
-    concurrency:
-      group: release-github
-      queue: max
     permissions:
-      contents: write # create the GitHub release
+      contents: write
     steps:
-      - name: Create release with generated notes
+      - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ inputs.version }}
           PRERELEASE: ${{ needs.check.outputs.prerelease }}
         run: |
-          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+          if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release $TAG exists already, leaving it unchanged."
             exit 0
           fi
           if [ "$PRERELEASE" = "true" ]; then
-            gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes --title "$TAG" --prerelease
+            gh release create "$TAG" --target "$GITHUB_SHA" --generate-notes --title "$TAG" --prerelease
             exit 0
           fi
-          # GitHub's latest release follows the highest release, as npm's "latest" dist-tag does.
-          newest="$(gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")' \
+          newest="$( { gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")'; echo "$TAG"; } \
             | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)"
           latest=false
           if [ "$newest" = "$TAG" ]; then
             latest=true
           fi
-          gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes --title "$TAG" --latest="$latest"
+          gh release create "$TAG" --target "$GITHUB_SHA" --generate-notes --title "$TAG" --latest="$latest"
