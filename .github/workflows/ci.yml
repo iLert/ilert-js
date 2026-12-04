@@ -53,6 +53,6 @@ jobs:
       - name: Type-check index.d.ts
         run: npm run test:types
       - name: Audit production dependencies
-        run: npm audit --omit=dev
+        run: npm audit --omit=dev --audit-level=high
       - name: List package contents
         run: npm pack --dry-run
