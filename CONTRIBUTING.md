@@ -51,7 +51,7 @@ node --test test/live.test.js
 | --- | --- |
 | `lib/ILert.js` | The client: configuration and requests |
 | `lib/apiHelper.js` | The values of the `Authorization` and `x-ilert-client` headers |
-| `lib/*.js` | The resources: events and users, and for alerts, incidents and heartbeats a module for the list and one for a single item (`*Item.js`) |
+| `lib/*.js` | The resources: events and users, and for alerts, incidents and heartbeats a collection module and one for a single item (`*Item.js`); `Heartbeat.js` has no methods of its own |
 | `index.d.ts` | TypeScript definitions |
 | `test/` | Offline tests, live tests and the TypeScript usage check |
 
@@ -66,11 +66,13 @@ A maintainer reviews every pull request and merges it only after CI has passed.
 
 ## Releases
 
-Maintainers set the new version in `package.json`, add the `CHANGELOG.md` entry with the release date, merge to `master` and push the tag `v<version>`, for example `v4.0.1`, on the merged commit. Of the earlier releases, only 4.0.0 has a tag, without the `v`.
+Maintainers set the new version in `package.json`, add the `CHANGELOG.md` entry with the release date, merge to `master` and push the tag `v<version>`, for example `v4.0.1`, on the merged commit, one tag per push (GitHub starts no workflow for tags when more than three are pushed at once). Releases are made from `master` only, so a fix for an older version line on a branch of its own cannot be released. Of the earlier releases, only 4.0.0 has a tag, without the `v`.
 
-The release workflow checks that the tag matches `package.json` and is on `master`, runs CI, publishes the package to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers/) (with provenance) and creates the GitHub release. A prerelease version, such as `4.1.0-rc.1`, is published under the npm dist-tag `next` and marked as a prerelease on GitHub. A release below the highest one, such as `4.0.2` after `4.1.0`, is published under the dist-tag `latest-4.0` and not marked as the latest GitHub release, so `latest` stays on the highest version. Releases publish one at a time, and each decides on npm's `latest` and GitHub's latest release right before it publishes, from the tags that exist then.
+The release workflow checks that the tag matches `package.json` and is on `master`, runs CI, publishes the package to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers/) (with provenance) and creates the GitHub release. A prerelease version, such as `4.1.0-rc.1`, is published under the npm dist-tag `next` and marked as a prerelease on GitHub. A release below the highest one, such as `4.0.2` after `4.1.0`, is published under the dist-tag `latest-4.0` and not marked as the latest GitHub release, so `latest` stays on the highest version.
 
-If the package was published but creating the GitHub release failed, use **Re-run failed jobs**, which does not run the publish job again. A re-run of the publish job fails, because npm does not accept a version twice.
+Releases publish one at a time, and each decides on npm's `latest` and GitHub's latest release right before it publishes, from the tags that exist then. A tag counts whether or not its release succeeded: delete the tag of a release that failed and will not be retried, or lower releases after it are published under `latest-X.Y` instead of `latest`. `next` and `latest-X.Y` always move to the release being published, so publish prereleases, and releases below the highest one, in version order, each after the previous one has published; `npm dist-tag add ilert@<version> <dist-tag>` moves a dist-tag back. To stop a release, cancel its run before you delete the tag: a run whose tag was deleted still publishes.
+
+If the package was published but creating the GitHub release failed, use **Re-run failed jobs**, which does not run the publish job again. A re-run of the publish job fails, because npm does not accept a version twice. GitHub allows re-runs for 30 days after the run; after that, create the GitHub release with `gh release create v<version> --verify-tag --generate-notes --title v<version>`, adding `--prerelease` for a prerelease and `--latest=false` for a release below the highest one.
 
 ## License
 

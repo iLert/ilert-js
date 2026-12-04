@@ -103,8 +103,10 @@ The optional object can also hold `images` (`[{ src, href, alt }]`), `links` (`[
 
 ```js
 // list alerts: state ("PENDING", "ACCEPTED" or "RESOLVED"), offset, limit
-// (defaults when omitted: "PENDING", 0, 50)
+// (defaults when omitted: "PENDING", 0, 50; null is sent as an empty value)
 const { data: alerts } = await ilert.alert().get(ILert.ALERT_STATES.PENDING, 0, 25);
+// count() sends no filters; for a filtered count, use
+// ilert.call("get", null, "/alerts/count", { states: ["PENDING"] })
 const { data: { count } } = await ilert.alert().count();
 
 const alert = ilert.alert(45678); // alert ID
