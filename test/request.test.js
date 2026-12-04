@@ -6,6 +6,7 @@
 const { describe, it, before, after, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
+const net = require("node:net");
 
 const ilertModule = require("../index.js");
 const { ILert } = ilertModule;
@@ -265,6 +266,33 @@ describe("responses and errors", () => {
             return true;
         });
         assert.deepEqual(events, []);
+    });
+
+    it("rejects after timeoutMs when a proxy does not answer the CONNECT request", { timeout: 5000 }, async (t) => {
+        const sockets = [];
+        const proxy = net.createServer((socket) => sockets.push(socket));
+        await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+        const previous = process.env.https_proxy;
+        process.env.https_proxy = `http://127.0.0.1:${proxy.address().port}`;
+        t.after(() => {
+            if (previous === undefined) {
+                delete process.env.https_proxy;
+            } else {
+                process.env.https_proxy = previous;
+            }
+            sockets.forEach((socket) => socket.destroy());
+            proxy.close();
+        });
+        const ilert = new ILert({ baseURL: "https://api.ilert.invalid/api", timeoutMs: 200 });
+        const start = Date.now();
+
+        await assert.rejects(ilert.user().current(), (error) => {
+            assert.equal(error.isAxiosError, true);
+            assert.equal(error.code, "ETIMEOUT");
+            return true;
+        });
+        assert.ok(Date.now() - start < 2000, "the request outlived timeoutMs");
+        assert.equal(sockets.length, 1, "the request did not go through the proxy");
     });
 
     it("rejects with the axios error when the API is unreachable", async () => {
