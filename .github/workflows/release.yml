@@ -26,7 +26,6 @@ jobs:
       contents: read # read package.json and compare the tagged commit with the default branch
     outputs:
       prerelease: ${{ steps.check.outputs.prerelease }}
-      latest: ${{ steps.check.outputs.latest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,15 +55,6 @@ jobs:
             *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
           esac
-          # npm's "latest" dist-tag and GitHub's latest release stay on the highest release, so a fix
-          # for an older line does not take them. Before the first vX.Y.Z tag, a prerelease finds none.
-          newest="$(gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")' \
-            | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)"
-          if [ "$newest" = "$TAG" ]; then
-            echo "latest=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "latest=false" >> "$GITHUB_OUTPUT"
-          fi
 
   ci:
     name: CI
@@ -81,8 +71,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: release
+    # Releases publish one at a time, and each picks its dist-tag inside this job,
+    # so a release that finishes after a higher one cannot move "latest" back.
+    # queue: max lets every waiting release run in turn; without it, GitHub
+    # cancels a waiting one when the next arrives. actionlint 1.7.12 does not
+    # know the key yet.
+    concurrency:
+      group: release-publish
+      queue: max
     permissions:
-      contents: read
+      contents: read # checkout, list tags
       id-token: write # npm trusted publishing (OIDC); npm adds provenance automatically
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,15 +93,22 @@ jobs:
           package-manager-cache: false
       - name: Publish
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
           PRERELEASE: ${{ needs.check.outputs.prerelease }}
-          LATEST: ${{ needs.check.outputs.latest }}
         run: |
           npm --version
           version="$(jq -r .version package.json)"
+          # npm's "latest" dist-tag stays on the highest release, so a fix for an older line does
+          # not take it. Before the first vX.Y.Z tag, a prerelease finds none.
+          newest="$(gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")' \
+            | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)"
+          echo "Tag $TAG: prerelease=$PRERELEASE, newest release=$newest"
           if [ "$PRERELEASE" = "true" ]; then
             # npm requires a dist-tag other than "latest" for prerelease versions
             npm publish --tag next
-          elif [ "$LATEST" = "true" ]; then
+          elif [ "$newest" = "$TAG" ]; then
             npm publish
           else
             # A fix for an older line, for example 4.0.2 after 4.1.0
@@ -115,6 +120,11 @@ jobs:
     needs: [check, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # As for npm: one release at a time, deciding on latest right before the GitHub
+    # release is created, also when the job is re-run later.
+    concurrency:
+      group: release-github
+      queue: max
     permissions:
       contents: write # create the GitHub release
     steps:
@@ -124,7 +134,6 @@ jobs:
           REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
           PRERELEASE: ${{ needs.check.outputs.prerelease }}
-          LATEST: ${{ needs.check.outputs.latest }}
         run: |
           if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
             echo "Release $TAG exists already, leaving it unchanged."
@@ -132,6 +141,13 @@ jobs:
           fi
           if [ "$PRERELEASE" = "true" ]; then
             gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes --title "$TAG" --prerelease
-          else
-            gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes --title "$TAG" --latest="$LATEST"
+            exit 0
           fi
+          # GitHub's latest release follows the highest release, as npm's "latest" dist-tag does.
+          newest="$(gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")' \
+            | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)"
+          latest=false
+          if [ "$newest" = "$TAG" ]; then
+            latest=true
+          fi
+          gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes --title "$TAG" --latest="$latest"
