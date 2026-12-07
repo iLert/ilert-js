@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noEmit": true,
+    "target": "es2022",
+    "module": "nodenext",
+    "types": []
+  },
+  "files": [
+    "../../index.d.ts",
+    "usage.ts",
+    "compat.ts"
+  ]
+}
