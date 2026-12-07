@@ -175,9 +175,9 @@ const response: ILertResponse = await ilert.alert(45678).accept();
 
 ## Versioning
 
-Releases follow [semantic versioning](https://semver.org). A patch release that fixes a security issue or the type definitions can still need a change in your code; [CHANGELOG.md](CHANGELOG.md) says what to change.
+Releases follow [semantic versioning](https://semver.org). A patch release that fixes a security issue or the type definitions may still require a change in your code; [CHANGELOG.md](CHANGELOG.md) says what to change.
 
-Releases are published to [npm](https://www.npmjs.com/package/ilert) from a `vX.Y.Z` tag by the release workflow in this repository, after the tests pass, and are listed under [GitHub releases](https://github.com/iLert/ilert-js/releases). From 4.0.1 on, npm packages carry a provenance attestation that links them to the workflow run.
+Releases are published to [npm](https://www.npmjs.com/package/ilert) by the release workflow in this repository, after the tests pass, and are listed under [GitHub releases](https://github.com/iLert/ilert-js/releases). From 4.0.1 on, npm packages carry a provenance attestation that links them to the workflow run.
 
 `npm install ilert` records a caret range (`^4.0.1`) in `package.json`, which takes minor and patch releases. Use `npm install --save-exact ilert@4.0.1` to pin one version.
 
