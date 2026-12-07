@@ -79,6 +79,13 @@ describe("module", () => {
         const ilert = new ILert({ baseURL: "https://example.test/api", timeoutMs: 1000 });
         assert.equal(ilert._client.defaults.baseURL, "https://example.test/api");
         assert.equal(ilert._client.defaults.timeout, 1000);
+        assert.equal(ilert._https.options.timeout, 1000);
+    });
+
+    it("accepts timeoutMs as a string, as 4.0.0 did", () => {
+        const ilert = new ILert({ timeoutMs: "1000" });
+        assert.equal(ilert._client.defaults.timeout, 1000);
+        assert.equal(ilert._https.options.timeout, 1000);
     });
 
     it("exposes the event type and state constants", () => {
@@ -265,32 +272,34 @@ describe("responses and errors", () => {
         assert.deepEqual(events, []);
     });
 
-    it("rejects after timeoutMs when a proxy does not answer the CONNECT request", { timeout: 5000 }, async (t) => {
-        const sockets = [];
-        const proxy = net.createServer((socket) => sockets.push(socket));
-        await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
-        const previous = process.env.https_proxy;
-        process.env.https_proxy = `http://127.0.0.1:${proxy.address().port}`;
-        t.after(() => {
-            if (previous === undefined) {
-                delete process.env.https_proxy;
-            } else {
-                process.env.https_proxy = previous;
-            }
-            sockets.forEach((socket) => socket.destroy());
-            proxy.close();
-        });
-        const ilert = new ILert({ baseURL: "https://api.ilert.invalid/api", timeoutMs: 200 });
-        const start = Date.now();
+    for (const timeoutMs of [200, "200"]) {
+        it(`rejects after timeoutMs (${JSON.stringify(timeoutMs)}) when a proxy does not answer the CONNECT request`, { timeout: 5000 }, async (t) => {
+            const sockets = [];
+            const proxy = net.createServer((socket) => sockets.push(socket));
+            await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+            const previous = process.env.https_proxy;
+            process.env.https_proxy = `http://127.0.0.1:${proxy.address().port}`;
+            t.after(() => {
+                if (previous === undefined) {
+                    delete process.env.https_proxy;
+                } else {
+                    process.env.https_proxy = previous;
+                }
+                sockets.forEach((socket) => socket.destroy());
+                proxy.close();
+            });
+            const ilert = new ILert({ baseURL: "https://api.ilert.invalid/api", timeoutMs });
+            const start = Date.now();
 
-        await assert.rejects(ilert.user().current(), (error) => {
-            assert.equal(error.isAxiosError, true);
-            assert.equal(error.code, "ETIMEOUT");
-            return true;
+            await assert.rejects(ilert.user().current(), (error) => {
+                assert.equal(error.isAxiosError, true);
+                assert.equal(error.code, "ETIMEOUT");
+                return true;
+            });
+            assert.ok(Date.now() - start < 2000, "the request outlived timeoutMs");
+            assert.equal(sockets.length, 1, "the request did not go through the proxy");
         });
-        assert.ok(Date.now() - start < 2000, "the request outlived timeoutMs");
-        assert.equal(sockets.length, 1, "the request did not go through the proxy");
-    });
+    }
 
     it("rejects with the axios error when the API is unreachable", async () => {
         const ilert = new ILert({ baseURL: `http://127.0.0.1:${await closedPort()}/api` });
