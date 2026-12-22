@@ -1,14 +1,16 @@
-// declare type Buffer = any;
-
 declare module "ilert" {
 
     export interface ILertConfig {
-        baseURL:? string;
-        tenant?: string;
-        username?: string;
-        password?: string;
-        apiKey?: string;
-        timeoutMs?: number;
+        /** Default: "https://api.ilert.com/api". */
+        baseURL?: string | null | undefined;
+        /** Account name for legacy Basic authentication, which is used only when apiKey is not set. */
+        tenant?: string | undefined;
+        username?: string | undefined;
+        password?: string | undefined;
+        /** Sent as "Authorization: Bearer <apiKey>"; the "Bearer " prefix is added if missing. */
+        apiKey?: string | undefined;
+        /** Default: 25000. */
+        timeoutMs?: number | undefined;
     }
 
     export interface ILertResponse {
@@ -17,99 +19,75 @@ declare module "ilert" {
         data: any;
     }
 
-    export enum ILertEventType {
-        ALERT,
-        ACCEPT,
-        RESOLVE
-    }
+    export type ILertEventType = "ALERT" | "ACCEPT" | "RESOLVE";
 
-    export enum ILertPriorityType {
-        HIGH,
-        LOW
-    }
+    export type ILertPriorityType = "HIGH" | "LOW";
 
-    export enum ILertRegionType {
-        EU,
-        US
-    }
+    /** @deprecated Not used by this library since 4.0.0. */
+    export type ILertRegionType = "EU" | "US";
 
-    export enum ILertCheckType {
-        http,
-        tcp,
-        udp,
-        ping
-    }
-    
-    export enum ILertIncidentStates {
-        INVESTIGATING,
-        IDENTIFIED,
-        MONITORING,
-        RESOLVED
-    }
+    /** @deprecated Not used by this library since 4.0.0 (uptime monitors were removed). */
+    export type ILertCheckType = "http" | "tcp" | "udp" | "ping";
 
-    export enum ILertAlertStates {
-        PENDING,
-        ACCEPTED,
-        RESOLVED
-    }
+    export type ILertIncidentStates = "DECLARED" | "INVESTIGATING" | "IDENTIFIED" | "MONITORING" | "RESOLVED";
+
+    export type ILertAlertStates = "PENDING" | "ACCEPTED" | "RESOLVED";
 
     export interface ILertImage {
-        src:? string;
-        href:? string;
-        alt:? string;
+        src?: string | null | undefined;
+        href?: string | null | undefined;
+        alt?: string | null | undefined;
     }
 
     export interface ILertLink {
-        href:? string;
-        text:? string;
+        href?: string | null | undefined;
+        text?: string | null | undefined;
     }
 
     export interface ILertEventCreateOptions {
-        details:? string;
-        incidentKey?: string;
-        priority:? ILertPriorityType;
-        images:? ILertImage[];
-        links:? ILertLink[];
-        customDetails:? any;
+        details?: string | null | undefined;
+        incidentKey?: string | null | undefined;
+        priority?: ILertPriorityType | null | undefined;
+        images?: ILertImage[] | null | undefined;
+        links?: ILertLink[] | null | undefined;
+        customDetails?: any;
     }
 
-    export class Event {
-        constructor(ilert: ILert);
+    // Interfaces, not classes: the package does not export these as values.
+
+    export interface Event {
+        /** @param apiKey the integration key of the alert source, not the ilert API key */
         create(apiKey: string, eventType: ILertEventType, summary: string,
-            optional:? ILertEventCreateOptions): Promise<ILertResponse>;
+            optional?: ILertEventCreateOptions | null): Promise<ILertResponse>;
     }
 
-    export class User {
-        constructor(ilert: ILert);
+    export interface User {
         current(): Promise<ILertResponse>;
     }
 
+    /** @deprecated Not used by this library since 4.0.0 (uptime monitors were removed). */
     export interface ILertCheckParams {
-        host:? string;
-        port:? number;
-        url:? string;
+        host?: string | null | undefined;
+        port?: number | null | undefined;
+        url?: string | null | undefined;
     }
 
-    export class Incident {
-        constructor(ilert: ILert);
+    export interface Incident {
         get(): Promise<ILertResponse>;
     }
 
-    export class IncidentItem {
-        constructor(ilert: ILert, id: string);
+    export interface IncidentItem {
         get(): Promise<ILertResponse>;
-        update(uptimeMonitor: any): Promise<ILertResponse>;
+        update(incident: any): Promise<ILertResponse>;
         delete(): Promise<ILertResponse>;
     }
 
-    export class Alert {
-        constructor(ilert: ILert);
-        get(state:? ILertAlertStates, offset:? number, limit:? number): Promise<ILertResponse>;
+    export interface Alert {
+        get(state?: ILertAlertStates | null, offset?: number | null, limit?: number | null): Promise<ILertResponse>;
         count(): Promise<ILertResponse>;
     }
 
-    export class AlertItem {
-        constructor(ilert: ILert, id: number);
+    export interface AlertItem {
         get(): Promise<ILertResponse>;
         notifications(): Promise<ILertResponse>;
         logEntries(): Promise<ILertResponse>;
@@ -118,22 +96,50 @@ declare module "ilert" {
         resolve(): Promise<ILertResponse>;
     }
 
-    export class Heartbeat {
-        constructor(ilert: ILert);
+    export interface Heartbeat {
     }
 
-    export class HeartbeatItem {
-        constructor(ilert: ILert, id: number);
+    export interface HeartbeatItem {
         ping(): Promise<ILertResponse>;
     }
 
     export class ILert {
-        constructor(config: ILertConfig);
-        call(method: string, body:? string, url: string, query:? any): Promise<ILertResponse>;
+        static readonly EVENT_TYPES: {
+            readonly ALERT: "ALERT";
+            readonly ACCEPT: "ACCEPT";
+            readonly RESOLVE: "RESOLVE";
+        };
+        static readonly ALERT_STATES: {
+            readonly PENDING: "PENDING";
+            readonly ACCEPTED: "ACCEPTED";
+            readonly RESOLVED: "RESOLVED";
+        };
+        static readonly INCIDENT_STATES: {
+            readonly INVESTIGATING: "INVESTIGATING";
+            readonly IDENTIFIED: "IDENTIFIED";
+            readonly MONITORING: "MONITORING";
+            readonly RESOLVED: "RESOLVED";
+        };
+        constructor(config?: ILertConfig);
+        /**
+         * @param body sent as JSON; null for none
+         * @param url path relative to baseURL, e.g. "/alerts"
+         */
+        call(method: string, body: any, url: string, query?: any): Promise<ILertResponse>;
         event(): Event;
         user(): User;
-        alert(id?: string): Alert | AlertItem;
-        incident(id?: number): Incident | IncidentItem;
-        heartbeat(id?: string): Heartbeat | HeartbeatItem;
+        alert(id?: null): Alert;
+        alert(id: number | string): AlertItem;
+        alert(id?: number | string | null): Alert | AlertItem;
+        incident(id?: null): Incident;
+        incident(id: number | string): IncidentItem;
+        incident(id?: number | string | null): Incident | IncidentItem;
+        heartbeat(id?: null): Heartbeat;
+        heartbeat(id: number | string): HeartbeatItem;
+        heartbeat(id?: number | string | null): Heartbeat | HeartbeatItem;
+        /** "response" is emitted for every HTTP response, including error responses. */
+        on(event: "response", listener: (status: number, data: any) => void): this;
+        once(event: "response", listener: (status: number, data: any) => void): this;
+        off(event: "response", listener: (status: number, data: any) => void): this;
     }
 }
